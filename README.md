@@ -185,16 +185,27 @@ Run these from the app folder. The setting lasts for the current terminal sessio
 
 After replacing the source with a newer version, preserve your `storage` folder, run `npm ci` and `npm run build` again (`npm.cmd` in PowerShell), then restart the Python server and refresh the browser. Do not copy `node_modules` or `.venv` between operating systems; recreate them on each computer.
 
-| Problem | What to check |
+| Problem | What to try |
 | --- | --- |
-| `node`, `npm`, `python3` or `py` is not recognised | Install the prerequisite, reopen the terminal and check its version. |
-| `ZoneInfoNotFoundError: America/New_York` | Install `tzdata` with the same Python executable used to start the server. |
-| Missing `manifest.json`, no eligible days or an incomplete-session error | Check `NQ_DATA_DIR`, manifest paths and data coverage. The repository does not include market data. |
-| The browser cannot connect | Keep the server running and check the terminal for an error. Open `http://localhost:8765`, not the HTML file directly. |
-| Port 8765 is already in use | Stop the other NQ Replay instance, or set `PORT` to another value before starting and use that port in the browser. |
-| Missing frontend files or old interface text | Run the build command, restart the server and refresh the page. |
+| `node`, `npm`, `python3` or `py` is not recognised; PowerShell blocks `npm.ps1` | Install Node.js 22+ and Python 3.11+, reopen the terminal, then check `node --version` and your Python version. In PowerShell, use `npm.cmd` instead of `npm` for setup commands. |
+| The browser cannot connect, or port 8765 is already in use | Keep the server terminal open and check it for an error. Open `http://localhost:8765`, not the HTML file. If another app uses port 8765, stop that app or start NQ Replay on another port with `PORT=8766` (macOS/Linux) or `$env:PORT = "8766"` (PowerShell); then open `http://localhost:8766`. |
+| No sessions appear; `manifest.json` or a complete-session error is reported | Check that `NQ_DATA_DIR` points to the `nq-2026` folder containing `manifest.json` and the referenced files. The repository does not include market data. If you have not downloaded data, follow the Databento guide below; review its estimate before any paid download. |
+| `ZoneInfoNotFoundError: America/New_York` | Install time-zone data with the same Python environment used to start the server: `.venv/bin/python -m pip install tzdata` on macOS/Linux, or `\.venv\Scripts\python.exe -m pip install tzdata` in PowerShell. |
+| Changes do not show up, or the page shows an older interface | Stop the server with Ctrl+C, rebuild using `npm run build` (`npm.cmd run build` in PowerShell), start the server again and refresh the browser. |
 
 These instructions have been checked against the code. The app has been run on macOS; Windows and Linux desktop installations have not yet been tested here.
+
+## FAQ
+
+**Does the download include market data?** No. The app source is public, but historical market data is not included. You need your own prepared Databento files or must download data using your own Databento account. Keep the files local and follow the data provider's licence; do not upload them to GitHub or include them in an app release.
+
+**Do I need a Databento API key just to use the app?** No. The replay app reads an existing local dataset and does not contact Databento. A key is only needed if you choose to use the optional downloader. Never share the key in chat or commit it to Git.
+
+**Why are the session date and weekday hidden?** They are revealed after the replay so you can practise making decisions from the price action in front of you, with less hindsight bias.
+
+**How realistic are the simulated fills?** They use historical trades with simplified assumptions for slippage and commission. They do not model the bid/ask spread, queue position or available liquidity, so results can differ from live trading.
+
+**Where are my results saved?** Locally in `storage/replay.sqlite3` inside the app folder. Back up the `storage` folder before moving or replacing the app if you want to keep your session history.
 
 ## Downloading data from Databento
 
