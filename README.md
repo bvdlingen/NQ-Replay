@@ -2,24 +2,167 @@
 
 A local practice app for the first two hours of the New York market open. Built with React, Lightweight Charts, a Python server and SQLite. It uses Databento data you have already downloaded; the app does not need an API key or make paid API requests.
 
-## Getting started on your Mac
+## Desktop setup: macOS, Windows and Linux
 
-Double-click `start.command`, or run:
+NQ Replay runs locally in your web browser. You start a small server on your computer, then open **http://localhost:8765**. Keep the terminal open while practising; press **Ctrl+C** there to stop the server. No separate database installation is needed: Python includes SQLite support.
+
+### 1. Install the prerequisites
+
+- **Node.js 22 or later**, including npm. Choose a supported LTS release from the [official Node.js download page](https://nodejs.org/en/download).
+- **Python 3.11 or later**. macOS and Windows installers are available from [Python.org](https://www.python.org/downloads/). On Linux, use your distribution's package manager or an appropriate Python installation.
+- A web browser and your prepared local market-data folder (see below).
+
+On Windows, install Python with the `py` command available. Reopen your terminal after installing Node.js or Python so it can find the new commands. On Linux, ensure Python's `venv` support is installed; on Debian/Ubuntu this is normally the `python3-venv` package.
+
+The setup commands create an isolated Python environment and install `tzdata`. This supplies the New York time-zone definitions required by the replay, particularly on Windows, where an IANA time-zone database is often unavailable. See the [Python time-zone documentation](https://docs.python.org/3/library/zoneinfo.html#data-sources).
+
+### 2. Download the app and prepare your data
+
+On the [GitHub repository page](https://github.com/bvdlingen/NQ-Replay), choose **Code → Download ZIP**. Extract it, then rename the extracted folder to `NQ-Replay` and place it in your home folder. The commands below assume this location. You can use another folder by adjusting the `cd` command.
+
+**Market data is not included in the repository.** You need the prepared Databento dataset separately; downloading the app alone is not enough to start a replay. The app does not download data or create the manifest for you.
+
+By default, it looks in:
+
+| Operating system | Default market-data folder |
+| --- | --- |
+| macOS / Linux | `~/Downloads/databento/nq-2026` |
+| Windows | `%USERPROFILE%\Downloads\databento\nq-2026` |
+
+This folder must contain `manifest.json` and the gzip-compressed CSV files referenced by it. Keep the relative file paths intact. The expected layout is, for example:
+
+```text
+nq-2026/
+├── manifest.json
+└── session-2026-12-11.csv.gz
+```
+
+The manifest must have a `days` object, with each usable date marked `complete` and linked to its data file:
+
+```json
+{
+  "days": {
+    "2026-12-11": {
+      "status": "complete",
+      "file": "session-2026-12-11.csv.gz"
+    }
+  }
+}
+```
+
+This is a format example, not a supplied session. CSV files must contain `ts_event` (Unix nanoseconds), `price` (integer price scaled by 1e9) and `size` (contracts), with sufficient coverage from 08:30 to just before 11:30 New York time. Arbitrary Databento exports may need conversion to this format.
+
+### 3. Install and start on macOS
+
+Open **Terminal** and run:
 
 ```sh
-cd /Users/bertvanderlingen/nq-replay
+cd "$HOME/NQ-Replay"
+node --version
+npm --version
+python3 --version
+python3 -m venv .venv
+.venv/bin/python -m pip install tzdata
 npm ci
 npm run build
-python3 backend/server.py
+.venv/bin/python backend/server.py
 ```
 
-Open **http://localhost:8765**. To stop the app, press Ctrl+C in the terminal. Node.js 22+ and Python 3.11+ are required. After the initial installation, the app works offline.
+Open **http://localhost:8765** in your browser. The server stays running in Terminal.
 
-The default data directory is `~/Downloads/databento/nq-2026`. To use another location:
+For subsequent launches, you only need:
 
 ```sh
-NQ_DATA_DIR=/path/to/nq-2026 python3 backend/server.py
+cd "$HOME/NQ-Replay"
+.venv/bin/python backend/server.py
 ```
+
+The included `start.command` is a macOS shortcut that installs missing Node dependencies, rebuilds the frontend and starts the server using `python3` from your environment. The commands above explicitly use the isolated Python environment and also work if Finder cannot launch the shortcut.
+
+### 4. Install and start on Windows
+
+Open **PowerShell** and run:
+
+```powershell
+cd "$HOME\NQ-Replay"
+node --version
+npm.cmd --version
+py --version
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install tzdata
+npm.cmd ci
+npm.cmd run build
+.\.venv\Scripts\python.exe backend/server.py
+```
+
+Open **http://localhost:8765** in your browser. Keep PowerShell open while practising.
+
+For subsequent launches:
+
+```powershell
+cd "$HOME\NQ-Replay"
+.\.venv\Scripts\python.exe backend/server.py
+```
+
+Using `npm.cmd` avoids PowerShell's script-execution restrictions on `npm.ps1`. These commands call the virtual environment directly, so you do not need to activate it or change PowerShell's execution policy. If your Python installation provides `python` rather than `py`, use `python` for the version check and environment creation, after checking that it is version 3.11 or later.
+
+### 5. Install and start on Linux
+
+Open a terminal and run:
+
+```sh
+cd "$HOME/NQ-Replay"
+node --version
+npm --version
+python3 --version
+python3 -m venv .venv
+.venv/bin/python -m pip install tzdata
+npm ci
+npm run build
+.venv/bin/python backend/server.py
+```
+
+Open **http://localhost:8765** in your browser. For subsequent launches:
+
+```sh
+cd "$HOME/NQ-Replay"
+.venv/bin/python backend/server.py
+```
+
+If creating the environment fails because `venv` or `ensurepip` is missing, install your distribution's Python virtual-environment package and retry. Check the version of any distribution-provided Node.js package: the app requires version 22 or later.
+
+### Using a different market-data folder
+
+Set `NQ_DATA_DIR` to the folder containing `manifest.json`, not to an individual CSV file. For macOS/Linux:
+
+```sh
+export NQ_DATA_DIR="/path/to/nq-2026"
+.venv/bin/python backend/server.py
+```
+
+For Windows PowerShell:
+
+```powershell
+$env:NQ_DATA_DIR = "D:\Market Data\nq-2026"
+.\.venv\Scripts\python.exe backend/server.py
+```
+
+Run these from the app folder. The setting lasts for the current terminal session; set it again when opening a new terminal. After installing dependencies and preparing the data, the app works offline.
+
+### Updating and troubleshooting
+
+After replacing the source with a newer version, preserve your `storage` folder, run `npm ci` and `npm run build` again (`npm.cmd` in PowerShell), then restart the Python server and refresh the browser. Do not copy `node_modules` or `.venv` between operating systems; recreate them on each computer.
+
+| Problem | What to check |
+| --- | --- |
+| `node`, `npm`, `python3` or `py` is not recognised | Install the prerequisite, reopen the terminal and check its version. |
+| `ZoneInfoNotFoundError: America/New_York` | Install `tzdata` with the same Python executable used to start the server. |
+| Missing `manifest.json`, no eligible days or an incomplete-session error | Check `NQ_DATA_DIR`, manifest paths and data coverage. The repository does not include market data. |
+| The browser cannot connect | Keep the server running and check the terminal for an error. Open `http://localhost:8765`, not the HTML file directly. |
+| Port 8765 is already in use | Stop the other NQ Replay instance, or set `PORT` to another value before starting and use that port in the browser. |
+| Missing frontend files or old interface text | Run the build command, restart the server and refresh the page. |
+
+These instructions have been checked against the code. The app has been run on macOS; Windows and Linux desktop installations have not yet been tested here.
 
 ## Practising
 
@@ -47,9 +190,19 @@ The chart displays 1- and 5-minute candles with volume. A forming candle contain
 
 Results and active sessions are stored in `storage/replay.sqlite3`. Back up this directory to preserve your progress. Source data is stored outside the project. The older `nq-open-trainer` and `nq-open-trainer-review` projects are left unchanged.
 
-With Docker Desktop running:
+Docker is an alternative to installing Node.js and Python on the host. With Docker and Compose available and the Docker engine running, open a terminal in the app folder and set your data path explicitly. The current Compose fallback path is specific to the original developer's Mac.
+
+macOS/Linux:
 
 ```sh
+export NQ_DATA_DIR="/absolute/path/to/nq-2026"
+docker compose up --build -d
+```
+
+Windows PowerShell (with Docker Desktop using Linux containers):
+
+```powershell
+$env:NQ_DATA_DIR = "C:/Users/YourName/Downloads/databento/nq-2026"
 docker compose up --build -d
 ```
 
@@ -59,11 +212,22 @@ The Compose configuration has been checked. The container build has not yet been
 
 ## Verification
 
+macOS/Linux, from the app folder:
+
 ```sh
-npm test
+.venv/bin/python -m unittest discover -s tests -v
 npm run build
-npx playwright test
+PATH="$PWD/.venv/bin:$PATH" npx playwright test
 ```
+
+Windows backend checks and frontend build:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+npm.cmd run build
+```
+
+The current Playwright server command and `npm start`/`npm test` scripts call `python3`. They are not yet adapted to Windows installations that only expose `py` or `python`; use the direct Python commands above for normal startup and backend checks.
 
 The browser tests use a separate temporary SQLite database and real local market data, so they do not affect your results. If necessary, run `npx playwright install chromium` first. The tests cover date concealment, volume accumulation, market orders, draggable levels, session restoration, automatic closing, analytics, mobile layout and server validation. Browser-test screenshots are saved in `test-results/`.
 
