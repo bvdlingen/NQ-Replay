@@ -20,6 +20,24 @@ NQ is a large contract. Practising with one simulated NQ contract is intended to
 
 NQ Replay runs locally in your web browser. You start a small server on your computer, then open **http://localhost:8765**. Keep the terminal open while practising; press **Ctrl+C** there to stop the server. No separate database installation is needed: Python includes SQLite support.
 
+### Prefer a guided setup?
+
+If you are new to Terminal or PowerShell, you can ask an AI assistant to guide you through the steps below one at a time. Open the [NQ Replay README](https://github.com/bvdlingen/NQ-Replay#desktop-setup-macos-windows-and-linux) and paste the prompt for your computer into ChatGPT or another assistant. Tell it what you see after each step; you do not need to understand or run every command at once.
+
+**Never paste your Databento API key into a chat.** Keep your key and downloaded market data on your computer. The repository does not include market data. The download script estimates costs first; do not approve a paid download until you have reviewed the estimate and chosen a maximum budget.
+
+**Mac prompt**
+
+```text
+Help me install and start NQ Replay on my Mac using the setup guide at https://github.com/bvdlingen/NQ-Replay#desktop-setup-macos-windows-and-linux. Guide me one step at a time, explain what each step does, and wait for me to share the result before continuing. I am new to Terminal. Use the macOS instructions and the default local data folder unless I tell you otherwise. If market data is missing, help me check that first. Never ask me to paste an API key, password, or market-data files into chat. Do not start a paid Databento download; first show me how to get a cost estimate and let me decide my own budget.
+```
+
+**Windows prompt**
+
+```text
+Help me install and start NQ Replay on my Windows PC using the setup guide at https://github.com/bvdlingen/NQ-Replay#desktop-setup-macos-windows-and-linux. Guide me one step at a time, explain what each step does, and wait for me to share the result before continuing. I am new to PowerShell. Use the Windows instructions and the default local data folder unless I tell you otherwise. If market data is missing, help me check that first. Never ask me to paste an API key, password, or market-data files into chat. Do not start a paid Databento download; first show me how to get a cost estimate and let me decide my own budget.
+```
+
 ### 1. Install the prerequisites
 
 - **Node.js 22 or later**, including npm. Choose a supported LTS release from the [official Node.js download page](https://nodejs.org/en/download).
