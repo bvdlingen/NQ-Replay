@@ -1,10 +1,10 @@
 # NQ Replay
 
-Een lokale oefenapp voor de eerste twee uur van de New York-opening. React + Lightweight Charts, een Python-server en SQLite. Gebruikt de reeds gedownloade Databento-data; de app heeft geen API-key nodig en doet geen betaalde API-aanvragen.
+A local practice app for the first two hours of the New York market open. Built with React, Lightweight Charts, a Python server and SQLite. It uses Databento data you have already downloaded; the app does not need an API key or make paid API requests.
 
-## Starten op je Mac
+## Getting started on your Mac
 
-Dubbelklik op `start.command`, of voer uit:
+Double-click `start.command`, or run:
 
 ```sh
 cd /Users/bertvanderlingen/nq-replay
@@ -13,51 +13,51 @@ npm run build
 python3 backend/server.py
 ```
 
-Open **http://localhost:8765**. Stoppen: Ctrl+C in de terminal. Node.js 22+ en Python 3.11+ zijn nodig. Na de eerste installatie werkt de app zonder internet.
+Open **http://localhost:8765**. To stop the app, press Ctrl+C in the terminal. Node.js 22+ and Python 3.11+ are required. After the initial installation, the app works offline.
 
-De databron staat standaard in `~/Downloads/databento/nq-2026`. Een andere locatie:
+The default data directory is `~/Downloads/databento/nq-2026`. To use another location:
 
 ```sh
-NQ_DATA_DIR=/pad/naar/nq-2026 python3 backend/server.py
+NQ_DATA_DIR=/path/to/nq-2026 python3 backend/server.py
 ```
 
-## Spelen
+## Practising
 
-1. Kies **Nieuwe blinde sessie**. Een willekeurige, bij voorkeur nog niet gespeelde dag wordt geladen. Je ziet premarket vanaf 08:30; de replay staat gepauzeerd om 09:30.
-2. Stel stop- en doelafstand in punten in, kies Long of Short en druk op afspelen. Een order vult op de volgende transactie. Je handelt altijd één NQ-contract.
-3. Kies 1× tot 120× snelheid. De browser pauzeert bij het verbergen van de tab. Bij herladen hervat je dezelfde sessie, gepauzeerd.
-4. Versleep de SL- en TP-lijnen; de replay pauzeert tijdens slepen. Je kunt ook exacte prijzen invullen in het positieblok. De instapprijs blijft vaststaan.
-5. Om 11:30 sluit de resterende positie en wordt de datum onthuld. **Sessie afronden** verwerkt de resterende transacties met je bestaande stop en target en gaat dan naar het resultaat.
-6. Bekijk **Prestaties** voor totaalresultaat, winpercentage, sessiegeschiedenis en gemiddelde netto P&L per weekdag en instapblok van 15 minuten. Nulresultaten tellen als niet-winnende trades. Alleen afgeronde sessies tellen mee. De aantallen trades staan bij de gemiddelden.
+1. Select **New blind session**. The app loads a random day, favouring days you have not practised yet. Pre-market data is visible from 08:30, with the replay paused at 09:30.
+2. Set your stop and target distances in points, choose Long or Short, then press Play. Orders fill on the next trade. You always trade one NQ contract.
+3. Choose a replay speed from 1× to 120×. Replay pauses when the browser tab is hidden. Reloading restores the same session in a paused state.
+4. Drag the SL and TP lines; replay pauses while you drag. You can also enter exact prices in the position panel. The entry price stays fixed.
+5. At 11:30, any remaining position closes and the date is revealed. **Finish session** processes the remaining trades with your existing stop and target, then shows the result.
+6. Open **Performance** to see your overall result, win rate, session history and average net P&L by weekday and 15-minute entry window. Break-even trades count as non-winning trades. Only completed sessions are included. Trade counts appear alongside the averages.
 
-De grafiek bevat 1- en 5-minutencandles met volume. Een lopende candle bestaat uitsluitend uit reeds verstreken transacties. De frontend ontvangt geen echte datum, toekomstige ticks of toekomstige candles tijdens een actieve sessie; de horizontale as gebruikt een fictieve datum met New York-kloktijden. Na afloop blijft de volledige grafiek beschikbaar.
+The chart displays 1- and 5-minute candles with volume. A forming candle contains only trades that have already occurred. During an active session, the frontend receives no real date, future ticks or future candles; the horizontal axis uses a fictional date with New York times. The full chart remains available after the session ends.
 
-## Data en simulatie
+## Data and simulation
 
-- 239 geschikte beursdagen uit de huidige download, 2 januari t/m 14 december 2026. Gesloten Amerikaanse cashmarktdagen worden uitgesloten op basis van de [NYSE-kalender](https://www.nyse.com/trade/hours-calendars). Een halve beursdag blijft bruikbaar als de ochtend open is.
-- Bron: `GLBX.MDP3`, `trades`, `NQ.v.0`. Ruwe CSV-bestanden worden alleen gelezen. De prijs is geschaald met 1e9 en volume komt uit `size`; candles worden op `ts_event` opgebouwd. Voor gelijke tijdstempels blijft de bronvolgorde behouden.
-- NQ: $20 per punt en een tick van 0,25 punt ($5), volgens de [CME-specificatie](https://www.cmegroup.com/markets/equities/nasdaq/e-mini-nasdaq-100.contractSpecs.html).
-- Marktinstap en handmatig sluiten: eerstvolgende transactie plus ongunstige slippage. Stop: uitvoering op de koers die de stop raakt/passeert, plus slippage. Take-profit: uitvoering op het ingestelde doel bij aanraken/passage, zonder positieve slippage.
-- Standaardcommissie $2,50 per zijde en slippage 1 tick zijn oefenaannames, geen brokerquote. Ze zijn instelbaar voor de volgende sessie. De aannames blijven gedurende een sessie vast.
-- Om 11:30 gebruiken we de laatst beschikbare transactie vóór 11:30, plus ongunstige uitstapslippage. De bronselectie bevat geen transactie op of na 11:30.
-- Deze transactiesimulatie modelleert geen bid/ask-spread, wachtrijpositie of beschikbare liquiditeit. Een aangeraakt target kan daardoor optimistischer vullen dan in de echte markt.
-- Bij het terugkijken in TradingView kan een doorlopend contract een andere rollmethode of prijsaanpassing gebruiken. Gebruik de onthulde datum en controleer de contractperiode.
+- The current download contains 239 eligible trading days, from 2 January to 14 December 2026. US cash-market holidays are excluded using the [NYSE calendar](https://www.nyse.com/trade/hours-calendars). Half-days remain eligible when the morning session is open.
+- Source: `GLBX.MDP3`, `trades`, `NQ.v.0`. Raw CSV files are read only. Prices are scaled by 1e9 and volume comes from `size`; candles are built using `ts_event`. Records with identical timestamps retain their source order.
+- NQ: $20 per point and a tick size of 0.25 points ($5), as specified in the [CME contract specification](https://www.cmegroup.com/markets/equities/nasdaq/e-mini-nasdaq-100.contractSpecs.html).
+- Market entries and manual exits fill on the next trade, plus adverse slippage. Stops fill at the price of the trade that touches or crosses the stop, plus slippage. Take-profit orders fill at the target price when touched or crossed, without favourable slippage.
+- The default commission of $2.50 per side and slippage of 1 tick are practice assumptions, not a broker quote. You can adjust them for the next session. They remain fixed throughout each session.
+- At 11:30, the app uses the last available trade before 11:30, plus adverse exit slippage. The selected source data contains no trades at or after 11:30.
+- This trade-based simulation does not model the bid/ask spread, queue position or available liquidity. A touched target may therefore fill more optimistically than it would in the real market.
+- When reviewing a session in TradingView, a continuous contract may use a different rollover method or price adjustment. Use the revealed date and check the contract period.
 
-## Opslag en Docker
+## Storage and Docker
 
-Resultaten en actieve sessies staan in `storage/replay.sqlite3`. Maak een kopie van deze map om je voortgang te bewaren. De brondata staat buiten het project. De oudere projecten `nq-open-trainer` en `nq-open-trainer-review` worden niet gewijzigd.
+Results and active sessions are stored in `storage/replay.sqlite3`. Back up this directory to preserve your progress. Source data is stored outside the project. The older `nq-open-trainer` and `nq-open-trainer-review` projects are left unchanged.
 
-Met Docker Desktop gestart:
+With Docker Desktop running:
 
 ```sh
 docker compose up --build -d
 ```
 
-Open dezelfde URL, http://localhost:8765. Stop eerst de lokale Python-server als die poort al bezet is. Compose mount de data alleen-lezen en gebruikt dezelfde lokale `storage`-map. Stoppen: `docker compose down`. De database blijft behouden.
+Open the same URL, http://localhost:8765. Stop the local Python server first if that port is already in use. Compose mounts the data as read-only and uses the same local `storage` directory. To stop the container, run `docker compose down`. The database is preserved.
 
-De Compose-configuratie is gecontroleerd. De containerbuild is op deze Mac nog niet uitgevoerd omdat de Docker-daemon niet draaide.
+The Compose configuration has been checked. The container build has not yet been run on this Mac because the Docker daemon was not running.
 
-## Verificatie
+## Verification
 
 ```sh
 npm test
@@ -65,8 +65,8 @@ npm run build
 npx playwright test
 ```
 
-De browsertests gebruiken een aparte tijdelijke SQLite-database en echte lokale marktdata; ze vervuilen je resultaten niet. Zo nodig eerst `npx playwright install chromium` uitvoeren. De tests controleren onder meer datumafscherming, volumeopbouw, marktorders, versleepbare niveaus, hervatten, automatisch sluiten, analyses, mobiele layout en servervalidatie. Afbeeldingen van de browsertests staan in `test-results/`.
+The browser tests use a separate temporary SQLite database and real local market data, so they do not affect your results. If necessary, run `npx playwright install chromium` first. The tests cover date concealment, volume accumulation, market orders, draggable levels, session restoration, automatic closing, analytics, mobile layout and server validation. Browser-test screenshots are saved in `test-results/`.
 
-De lokale server luistert standaard alleen op 127.0.0.1. Dit prototype is bedoeld voor één lokale gebruiker, zonder login. Een processtop pauzeert de sessie; na herstart en herladen worden de opgeslagen tijd en positie hersteld.
+The local server listens on 127.0.0.1 only by default. This prototype is intended for a single local user, with no login. Stopping the process pauses the session; restarting and reloading restores the saved time and position.
 
-Charts: [TradingView Lightweight Charts](https://www.tradingview.com/lightweight-charts/), Apache-2.0. De verplichte attributie staat in de interface en licentiecommentaren blijven in de build behouden.
+Charts: [TradingView Lightweight Charts](https://www.tradingview.com/lightweight-charts/), Apache-2.0. The required attribution appears in the interface, and licence comments are preserved in the build.
