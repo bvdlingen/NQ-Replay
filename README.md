@@ -4,6 +4,18 @@ A local practice app for the first two hours of the New York market open. Built 
 
 ![NQ Replay showing a candlestick chart, volume, replay controls and an open short position with entry, stop-loss and take-profit levels](docs/images/nq-replay.png)
 
+## Why NQ Replay exists
+
+NQ Replay is designed to help traders practise with intention before trading the E-mini Nasdaq-100. Its aim is to build confidence, a consistent routine and pattern recognition through repeated, blind replay of real market sessions.
+
+The central practice rule is simple: **trade what is in front of you**. The session date stays hidden while you trade, helping reduce hindsight bias and encourage decisions based on the price and volume available at that moment.
+
+The replay focuses on the first two hours of the New York cash-market open, when participation and trading activity are often elevated and the market is actively discovering prices. This is a useful period to study through a market-auction lens: observe how price moves, where volume develops and whether buyers or sellers gain acceptance. Market conditions vary, and no time window guarantees better outcomes.
+
+The opening range, or **initial balance (IB)**, gives traders a shared reference. In this project, IB means the high and low of the first hour after the cash-market open, 09:30–10:30 New York time. Traders can use those levels to study possible breakout, rejection or retest setups, then define an invalidation point and a stop before entry. The goal is to practise setups with a clear risk and potentially favourable reward relative to that risk; an attractive risk-to-reward ratio does not make a trade safe or profitable.
+
+NQ is a large contract. Practising with one simulated NQ contract is intended to help users prepare for its price movement and contract value, compared with the smaller MNQ contract. Simulation cannot reproduce the emotional or financial consequences of live trading, and confidence from replay does not guarantee success in a funded account. Use the simulator to practise process, risk limits and consistency rather than to predict profits.
+
 ## Desktop setup: macOS, Windows and Linux
 
 NQ Replay runs locally in your web browser. You start a small server on your computer, then open **http://localhost:8765**. Keep the terminal open while practising; press **Ctrl+C** there to stop the server. No separate database installation is needed: Python includes SQLite support.
