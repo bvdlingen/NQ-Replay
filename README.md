@@ -2,6 +2,8 @@
 
 A local practice app for the first two hours of the New York market open. Built with React, Lightweight Charts, a Python server and SQLite. It uses Databento data you have already downloaded; the app does not need an API key or make paid API requests.
 
+![NQ Replay showing a candlestick chart, volume, replay controls and an open short position with entry, stop-loss and take-profit levels](docs/images/nq-replay.png)
+
 ## Desktop setup: macOS, Windows and Linux
 
 NQ Replay runs locally in your web browser. You start a small server on your computer, then open **http://localhost:8765**. Keep the terminal open while practising; press **Ctrl+C** there to stop the server. No separate database installation is needed: Python includes SQLite support.
