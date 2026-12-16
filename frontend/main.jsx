@@ -13,7 +13,7 @@ async function api(path, body) {
   const data=await res.json(); if(!res.ok) throw new Error(data.error || 'Request failed'); return data;
 }
 
-function Chart({session, timeframe, onBracket, onDrag}) {
+function Chart({session, timeframe, ibMinutes, showIB, onBracket, onDrag}) {
   const container=useRef(null), apiRef=useRef(null), latest=useRef({session,onBracket,onDrag});
   latest.current={session,onBracket,onDrag};
   const [hover,setHover]=useState(null);
@@ -78,7 +78,16 @@ function Chart({session, timeframe, onBracket, onDrag}) {
       const options={price:p[kind],color:kind==='stop'?'#eb7b83':kind==='target'?'#57c9a7':'#9eacff',lineWidth:1,lineStyle:kind==='entry'?LineStyle.Dotted:LineStyle.Dashed,axisLabelVisible:true,title:kind==='entry'?'ENTRY':kind==='stop'?'SL ↕':'TP ↕'};
       if(a.lines[kind]){if(a.drag?.kind!==kind)a.lines[kind].applyOptions(options)} else a.lines[kind]=a.candles.createPriceLine(options);
     }
-  },[session,timeframe]);
+    const ibStart=946715400+3600, ibEnd=ibStart+ibMinutes*60;
+    const ibBars=showIB&&session.elapsed>=3600+ibMinutes*60?bars.filter(b=>b.time>=ibStart&&b.time<ibEnd):[];
+    const ibLevels=ibBars.length?{IBH:Math.max(...ibBars.map(b=>b.high)),IBL:Math.min(...ibBars.map(b=>b.low))}:{};
+    for(const kind of ['IBH','IBL']){
+      const value=ibLevels[kind];
+      if(value==null){if(a.lines[kind]){a.candles.removePriceLine(a.lines[kind]);delete a.lines[kind]}continue}
+      const options={price:value,color:kind==='IBH'?'#d9b66f':'#8cbdb0',lineWidth:1,lineStyle:LineStyle.Dashed,axisLabelVisible:true,title:kind};
+      if(a.lines[kind])a.lines[kind].applyOptions(options);else a.lines[kind]=a.candles.createPriceLine(options);
+    }
+  },[session,timeframe,ibMinutes,showIB]);
   const last=hover || session?.bars?.at(-1);
   return <div className="chart-shell">
     <div className="ohlc"><strong>NQ</strong><span>E-mini Nasdaq-100</span>{last&&<><span>O <b>{price(last.open)}</b></span><span>H <b>{price(last.high)}</b></span><span>L <b>{price(last.low)}</b></span><span>C <b className={tone(last.close-last.open)}>{price(last.close)}</b></span></>}</div>
@@ -114,6 +123,7 @@ function Metric({label,value,color=''}){return <div className="metric"><span>{la
 function App(){
   const [session,setSession]=useState(null), [config,setConfig]=useState(null),[stats,setStats]=useState(null);
   const [tab,setTab]=useState('replay'),[running,setRunning]=useState(false),[speed,setSpeed]=useState(10),[tf,setTf]=useState(1);
+  const [ibMinutes,setIbMinutes]=useState(()=>Number(localStorage.getItem('nq-replay-ib-minutes'))||15),[showIB,setShowIB]=useState(()=>localStorage.getItem('nq-replay-show-ib')!=='false');
   const [stop,setStop]=useState(20),[target,setTarget]=useState(40),[fee,setFee]=useState(2.5),[slip,setSlip]=useState(1);
   const [reviewId,setReviewId]=useState(null);
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[confirm,setConfirm]=useState(null),[dragging,setDragging]=useState(false);
@@ -158,7 +168,8 @@ function App(){
     <div className="session-heading"><div><div className="eyebrow">NEW YORK OPEN / NQ FUTURES</div><h1>{session?.done?'Session complete.': 'Trade the price, not your expectations.'}</h1></div><button className="primary new-session" disabled={busy} onClick={()=>session&&!session.done?setConfirm('new'):start()}>{busy?'Please wait…':'↗ New blind session'}</button></div>
     <div className="session-strip"><div className="blind-label"><span>{session?.done?'◉':'◈'}</span><div><strong>{session?.done?`${weekdays[session.weekday]} · ${session.date}`:'Blind session'}</strong><small>{session?.done?'Date revealed · compare this day in TradingView':'Date and weekday remain hidden'}</small></div></div><Metric label="New York time" value={session?.clock||'09:30:00'}/><Metric label="Session net P&L" value={money(pnl)} color={tone(pnl)}/><Metric label="Closed trades" value={session?.trades.length||0}/><div className="session-contract"><span className="pill">1 NQ</span><small>$20 / point · $5 / tick</small></div></div>
     <div className="workspace"><section className="chart-panel panel"><div className="chart-toolbar"><div className="symbol-title"><span className="symbol-icon">N</span><strong>NQ</strong><span className="muted">/ CME</span><span className="vertical-divider"/><div className="segmented"><button className={tf===1?'selected':''} onClick={()=>setTf(1)}>1m</button><button className={tf===5?'selected':''} onClick={()=>setTf(5)}>5m</button></div><span className="volume-chip">▥ Volume</span></div><span className="market-label"><i className={running?'pulse':''}/>{session?.done?'COMPLETE':running?'REPLAYING':'PAUSED'}</span></div>
-    <Chart session={session} timeframe={tf} onBracket={(kind,p)=>mutate('bracket',{kind,price:p})} onDrag={v=>{dragRef.current=v;setDragging(v);if(v)setRunning(false)}}/>
+    <div className="ib-toolbar"><label className="ib-toggle"><input aria-label="Show IB levels" type="checkbox" checked={showIB} onChange={e=>{setShowIB(e.target.checked);localStorage.setItem('nq-replay-show-ib',String(e.target.checked))}}/><span>Show IB high / low</span></label><div className="ib-slider"><label htmlFor="ib-time">Opening range ends</label><input id="ib-time" aria-label="Opening range end time" type="range" min="15" max="60" step="5" value={ibMinutes} onChange={e=>{const value=Number(e.target.value);setIbMinutes(value);localStorage.setItem('nq-replay-ib-minutes',String(value))}}/><output htmlFor="ib-time">{String(Math.floor((570+ibMinutes)/60)).padStart(2,'0')}:{String((570+ibMinutes)%60).padStart(2,'0')}</output></div><small>{showIB?session&&session.elapsed>=3600+ibMinutes*60?'IB levels visible':'Lines appear when replay reaches the selected time':'IB levels hidden'}</small></div>
+    <Chart session={session} timeframe={tf} ibMinutes={ibMinutes} showIB={showIB} onBracket={(kind,p)=>mutate('bracket',{kind,price:p})} onDrag={v=>{dragRef.current=v;setDragging(v);if(v)setRunning(false)}}/>
     <div className="replay-controls"><button className={'play-button '+(running?'playing':'')} disabled={locked||dragging} onClick={()=>setRunning(v=>!v)} aria-label={running?'Pause':'Play'}>{running?'Ⅱ':'▶'}</button><div className="speed-control"><label htmlFor="speed">Speed</label><select id="speed" value={speed} onChange={e=>setSpeed(Number(e.target.value))}>{[1,2,5,10,30,60,120].map(n=><option key={n} value={n}>{n}×</option>)}</select></div><div className="timeline"><div className="timeline-labels"><span>09:30 <small>OPEN</small></span><span>11:30 <small>CLOSE</small></span></div><div className="timeline-track"><div style={{width:`${session?Math.max(0,(session.elapsed-3600)/7200*100):0}%`}}/></div></div><button className="quiet" disabled={locked} onClick={()=>{setRunning(false);setConfirm('finish')}}>Finish session ↗</button></div>
     <div className="chart-footnote"><span>Pre-market from 08:30 NY · candles build as trades unfold</span><a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Charts by TradingView ↗</a></div></section>
     <aside className="order-panel panel"><div className="panel-title"><h2>Place order</h2><span className="pill">1 contract</span></div><div className="current-price"><small>LAST PRICE</small><strong>{price(session?.price)}</strong></div>

@@ -295,8 +295,9 @@ The downloader is covered by offline tests with simulated API responses, includi
 2. Set your stop and target distances in points, choose Long or Short, then press Play. Orders fill on the next trade. You always trade one NQ contract.
 3. Choose a replay speed from 1× to 120×. Replay pauses when the browser tab is hidden. Reloading restores the same session in a paused state.
 4. Drag the SL and TP lines; replay pauses while you drag. You can also enter exact prices in the position panel. The entry price stays fixed.
-5. At 11:30, any remaining position closes and the date is revealed. **Finish session** processes the remaining trades with your existing stop and target, then shows the result.
-6. Open **Performance** to see your overall result, win rate, session history and average net P&L by weekday and 15-minute entry window. Break-even trades count as non-winning trades. Only completed sessions are included. Trade counts appear alongside the averages.
+5. Use the **Opening range ends** slider to choose an initial-balance window from 09:45 to 10:30 in five-minute increments. Once replay reaches the selected time, the chart draws the IB high and low from 09:30 to that cutoff. This lets you compare opening-range definitions without showing levels before their data is available. The visibility toggle and selected cutoff are saved in this browser.
+6. At 11:30, any remaining position closes and the date is revealed. **Finish session** processes the remaining trades with your existing stop and target, then shows the result.
+7. Open **Performance** to see your overall result, win rate, session history and average net P&L by weekday and 15-minute entry window. Break-even trades count as non-winning trades. Only completed sessions are included. Trade counts appear alongside the averages.
 
 The chart displays 1- and 5-minute candles with volume. A forming candle contains only trades that have already occurred. During an active session, the frontend receives no real date, future ticks or future candles; the horizontal axis uses a fictional date with New York times. The full chart remains available after the session ends.
 
