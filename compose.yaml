@@ -1,0 +1,9 @@
+services:
+  nq-replay:
+    build: .
+    ports:
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - "${NQ_DATA_DIR:-/Users/bertvanderlingen/Downloads/databento/nq-2026}:/data:ro"
+      - "./storage:/app/storage"
+    restart: unless-stopped
