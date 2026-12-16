@@ -1,6 +1,6 @@
 # NQ Replay
 
-A local practice app for the first two hours of the New York market open. Built with React, Lightweight Charts, a Python server and SQLite. It uses Databento data you have already downloaded; the app does not need an API key or make paid API requests.
+A local practice app for the first two hours of the New York market open. Built with React, Lightweight Charts, a Python server and SQLite. It replays locally stored Databento data; the replay app does not need an API key or make paid API requests. An optional [download script](#downloading-data-from-databento) prepares new sessions using your own Databento account.
 
 ![NQ Replay showing a candlestick chart, volume, replay controls and an open short position with entry, stop-loss and take-profit levels](docs/images/nq-replay.png)
 
@@ -22,7 +22,7 @@ The setup commands create an isolated Python environment and install `tzdata`. T
 
 On the [GitHub repository page](https://github.com/bvdlingen/NQ-Replay), choose **Code → Download ZIP**. Extract it, then rename the extracted folder to `NQ-Replay` and place it in your home folder. The commands below assume this location. You can use another folder by adjusting the `cd` command.
 
-**Market data is not included in the repository.** You need the prepared Databento dataset separately; downloading the app alone is not enough to start a replay. The app does not download data or create the manifest for you.
+**Market data is not included in the repository.** Downloading the app alone is not enough to start a replay. Use an existing prepared dataset, or follow [Downloading data from Databento](#downloading-data-from-databento) after creating the Python environment below. The download script creates both the data files and the manifest; the replay app itself does not download data.
 
 By default, it looks in:
 
@@ -165,6 +165,88 @@ After replacing the source with a newer version, preserve your `storage` folder,
 | Missing frontend files or old interface text | Run the build command, restart the server and refresh the page. |
 
 These instructions have been checked against the code. The app has been run on macOS; Windows and Linux desktop installations have not yet been tested here.
+
+## Downloading data from Databento
+
+The optional [`scripts/download_data.py`](scripts/download_data.py) uses the [official Databento Python SDK](https://pypi.org/project/databento/) to prepare files for this app. You need a Databento account, an API key and access to `GLBX.MDP3`. Downloading historical data may incur charges on your account.
+
+It requests `trades` for the continuous symbol `NQ.v.0`, from **08:30 inclusive to 11:30 exclusive, America/New_York**, with daylight-saving adjustments. It writes gzip-compressed CSV files with integer nanosecond timestamps and unscaled integer prices, plus the `manifest.json` used by the app. No separate conversion is required.
+
+### Install the optional downloader
+
+From the app folder, after creating `.venv` in the desktop setup instructions:
+
+macOS/Linux:
+
+```sh
+.venv/bin/python -m pip install -r scripts/requirements.txt
+```
+
+Windows PowerShell:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r scripts/requirements.txt
+```
+
+### Estimate first, then download
+
+For macOS/Linux, estimate one past session:
+
+```sh
+.venv/bin/python scripts/download_data.py --dates 2026-12-11
+```
+
+For Windows PowerShell:
+
+```powershell
+.\.venv\Scripts\python.exe scripts/download_data.py --dates 2026-12-11
+```
+
+The script prompts for your API key without displaying or saving it. Alternatively, it reads `DATABENTO_API_KEY` from the process environment. There is deliberately no command-line key argument, and `.env` files are not loaded automatically. Never paste your actual key into source files, README examples or Git commits.
+
+By default, the script only requests [cost estimates](https://databento.com/docs/api-historical/metadata/metadata-get-cost?lang=python). It does not request trade data or write data files. When you are happy with the estimate, opt in to downloading and set a limit in US dollars:
+
+```sh
+.venv/bin/python scripts/download_data.py --dates 2026-12-11 --download --max-cost 1.00
+```
+
+Windows PowerShell:
+
+```powershell
+.\.venv\Scripts\python.exe scripts/download_data.py --dates 2026-12-11 --download --max-cost 1.00
+```
+
+`1.00` is an example of a limit you choose, not a quoted price. The script estimates **all missing sessions before requesting any trade data** and stops if their combined estimate exceeds `--max-cost`. This is a limit on the provider's cost estimates for one invocation, not a guaranteed billing cap. Check your Databento account for actual charges. Failed or incomplete data requests may still incur charges; the script does not retry them automatically.
+
+### Choose dates and the output folder
+
+You can request several dates or an inclusive date range:
+
+```sh
+.venv/bin/python scripts/download_data.py --dates 2026-12-10,2026-12-11
+.venv/bin/python scripts/download_data.py --start 2026-12-01 --end 2026-12-11
+```
+
+These examples only estimate costs. Add `--download --max-cost YOUR_LIMIT` to download. On Windows, replace `.venv/bin/python` with `.\.venv\Scripts\python.exe`.
+
+The output defaults to `~/Downloads/databento/nq-2026`, or `NQ_DATA_DIR` if it is set. To choose another location:
+
+```sh
+.venv/bin/python scripts/download_data.py --dates 2026-12-11 --output "/path/to/nq-data"
+```
+
+Point the replay app's `NQ_DATA_DIR` at the same folder afterwards. Restart the app and refresh the browser to see newly available sessions.
+
+### Resuming and data checks
+
+- Existing complete sessions are checked with the app's loader and skipped, without another cost estimate or download for those dates. Existing manifest metadata and other days are preserved.
+- Weekends and the app's listed 2026 US cash-market holidays are skipped. The holiday list is currently specific to 2026; this is not a general exchange-calendar service. Today and future dates are rejected, and recently completed dates may not yet be available from Databento.
+- New sessions must contain valid trades in all 180 minutes of the practice window. Invalid prices, invalid sizes and out-of-window records are discarded; event order is preserved at nanosecond precision. A missing minute rejects the session, even if it reflects a genuine trading halt. Minute coverage cannot prove that every source trade is present.
+- Only validated files are published to the manifest. Each completed day is saved before starting the next, so rerunning after a failure skips earlier successful days. If a crash leaves a data file without its manifest entry, the script refuses to overwrite it; inspect and recover that file before retrying.
+- A `.download.lock` prevents concurrent download runs in the same folder. After a crash, remove it only once you have checked that no downloader is still active.
+- Downloaded CSV/DBN files, local `data/` directories and `.env` files are excluded from Git. Keep your market data and credentials local; they are not needed in a source-code commit.
+
+The downloader is covered by offline tests with simulated API responses, including budget rejection, daylight-saving changes, interrupted runs and compatibility with the replay loader. No paid download was performed as part of these tests.
 
 ## Practising
 
