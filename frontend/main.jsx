@@ -75,7 +75,7 @@ function Chart({session, timeframe, onBracket, onDrag}) {
     for(const kind of ['entry','stop','target']){
       const p=session.position;
       if(!p){if(a.lines[kind]){a.candles.removePriceLine(a.lines[kind]);delete a.lines[kind]}continue}
-      const options={price:p[kind],color:kind==='stop'?'#eb7b83':kind==='target'?'#57c9a7':'#9eacff',lineWidth:1,lineStyle:kind==='entry'?LineStyle.Dotted:LineStyle.Dashed,axisLabelVisible:true,title:kind==='entry'?'INSTAP':kind==='stop'?'SL ↕':'TP ↕'};
+      const options={price:p[kind],color:kind==='stop'?'#eb7b83':kind==='target'?'#57c9a7':'#9eacff',lineWidth:1,lineStyle:kind==='entry'?LineStyle.Dotted:LineStyle.Dashed,axisLabelVisible:true,title:kind==='entry'?'ENTRY':kind==='stop'?'SL ↕':'TP ↕'};
       if(a.lines[kind]){if(a.drag?.kind!==kind)a.lines[kind].applyOptions(options)} else a.lines[kind]=a.candles.createPriceLine(options);
     }
   },[session,timeframe]);
