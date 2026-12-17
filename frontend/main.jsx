@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createChart, CandlestickSeries, HistogramSeries, ColorType, LineStyle } from 'lightweight-charts';
+import { invoke } from '@tauri-apps/api/core';
+import { open } from '@tauri-apps/plugin-dialog';
 import './style.css';
 
 const money = n => new Intl.NumberFormat('en-GB',{style:'currency',currency:'USD',maximumFractionDigits:2}).format(n || 0);
@@ -9,7 +11,8 @@ const tone = n => n > 0 ? 'positive' : n < 0 ? 'negative' : '';
 const weekdays = ['Monday','Tuesday','Wednesday','Thursday','Friday'];
 const axisClock = t => {const d=new Date(Number(t)*1000);return `${String(d.getUTCHours()).padStart(2,'0')}:${String(d.getUTCMinutes()).padStart(2,'0')}`};
 async function api(path, body) {
-  const res=await fetch('/api'+path,body===undefined ? {} : {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const base=window.__TAURI_INTERNALS__ ? await invoke('api_base') : '';
+  const res=await fetch(base+'/api'+path,body===undefined ? {} : {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   const data=await res.json(); if(!res.ok) throw new Error(data.error || 'Request failed'); return data;
 }
 
@@ -114,22 +117,40 @@ function Stats({stats,onReview}){
   return <div className="stats-page"><div className="page-heading"><div><div className="eyebrow">YOUR TRADING PERFORMANCE</div><h1>Find out when you trade best.</h1><p>Completed sessions · net of commission · times in New York</p></div><span className="pill">Saved locally</span></div>
     <div className="stats-metrics"><Metric label="Net result" value={money(t.pnl)} color={tone(t.pnl)}/><Metric label="Win rate" value={t.winrate==null?'—':t.winrate+'%'}/><Metric label="Completed sessions" value={t.sessions}/><Metric label="Closed trades" value={t.trades}/></div>
     <div className="insight"><span>◷</span><p>{ranked.length>1?<>Best entry window: <strong>{ranked[0].label} NY</strong> ({money(ranked[0].average)}/trade). Weakest: <strong>{ranked.at(-1).label} NY</strong> ({money(ranked.at(-1).average)}/trade).</>:ranked.length?'Your first entry window is filled. Trade at more times to compare results.':'Complete a session to see your results by weekday and entry time.'}<small>Compare averages alongside the number of trades. Small samples can vary widely.</small></p></div>
+    <SettingsComparison settings={stats.settings}/>
     <div className="break-grid"><Breakdown rows={stats.weekdays} title="Which weekday suits you?" subtitle="Average net profit or loss per trade"/><Breakdown rows={stats.times} title="Find your best time of day" subtitle="15-minute windows, based on entry time"/></div>
     <section className="panel history"><h3>Session history</h3><div className="table-scroll"><table><thead><tr><th>Date</th><th>Weekday</th><th>Trades</th><th>Win %</th><th className="right">Net P&L</th><th/></tr></thead><tbody>{stats.history.map(r=><tr key={r.id}><td>{r.date}</td><td>{weekdays[r.weekday]}</td><td>{r.trades}</td><td>{r.trades?Math.round(r.wins/r.trades*100)+'%':'—'}</td><td className={'right '+tone(r.pnl)}>{money(r.pnl)}</td><td><button className="text-button" onClick={()=>onReview(r.id)}>Review ↗</button></td></tr>)}</tbody></table>{!stats.history.length&&<p className="table-empty">No completed sessions yet. Your first session is your starting point.</p>}</div></section>
   </div>
 }
 function Metric({label,value,color=''}){return <div className="metric"><span>{label}</span><strong className={color}>{value}</strong></div>}
 
+function SettingsComparison({settings}){
+  if(!settings)return null;
+  const rows=items=>items.map(row=><div className="setting-row" key={row.value}>
+    <div><strong>{row.label}</strong><small>{row.sessions} sessions · {row.trades} trades</small></div>
+    <div><b className={tone(row.average_session)}>{row.average_session==null?'—':money(row.average_session)}</b><small>Avg net / session</small></div>
+    <div><b>{row.positive_rate==null?'—':`${row.positive_rate}%`}</b><small>Profitable sessions</small></div>
+  </div>);
+  return <section className="panel settings-comparison"><div className="panel-title"><div><h2>Performance by replay settings</h2><small>Recorded when each session started · results reflect your decisions</small></div></div>
+    <div className="settings-comparison-grid">
+      <div className="setting-group"><h3>Chart timeframe</h3><p>Compare results viewing 1-minute and 5-minute candles.</p>{rows(settings.timeframes)}</div>
+      <div className="setting-group"><h3>IB range end <span>(IB lines on)</span></h3><p>Compare the opening-range cutoff in New York time.</p>{rows(settings.ib_cutoffs)}</div>
+    </div>
+    <p className="settings-note">These are observational comparisons: the other setting and the randomly selected day can differ, so treat results as a clue rather than proof. Compare sample sizes too. Candle timeframe changes the chart view; simulated fills still use the underlying trade data. {settings.untracked_sessions>0&&`${settings.untracked_sessions} older session${settings.untracked_sessions===1?'':'s'} without recorded settings are excluded.`} {settings.ib_hidden_sessions>0&&`${settings.ib_hidden_sessions} session${settings.ib_hidden_sessions===1?'':'s'} with IB lines hidden are excluded from the cutoff comparison.`}</p>
+  </section>;
+}
+
 function App(){
   const [session,setSession]=useState(null), [config,setConfig]=useState(null),[stats,setStats]=useState(null);
-  const [tab,setTab]=useState('replay'),[running,setRunning]=useState(false),[speed,setSpeed]=useState(10),[tf,setTf]=useState(1);
+  const [tab,setTab]=useState('replay'),[running,setRunning]=useState(false),[speed,setSpeed]=useState(10),[tf,setTf]=useState(()=>Number(localStorage.getItem('nq-replay-timeframe'))||1);
   const [ibMinutes,setIbMinutes]=useState(()=>Number(localStorage.getItem('nq-replay-ib-minutes'))||15),[showIB,setShowIB]=useState(()=>localStorage.getItem('nq-replay-show-ib')!=='false');
   const [stop,setStop]=useState(20),[target,setTarget]=useState(40),[fee,setFee]=useState(2.5),[slip,setSlip]=useState(1);
   const [reviewId,setReviewId]=useState(null);
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[confirm,setConfirm]=useState(null),[dragging,setDragging]=useState(false);
   const stateRef=useRef({session,running,speed}), inFlight=useRef(false),dragRef=useRef(false),mounted=useRef(true);
+  const desktop=!!window.__TAURI_INTERNALS__;
   stateRef.current={session,running,speed};
-  const accept=useCallback(s=>{setSession(s);localStorage.setItem('nq-replay-session',s.id);if(s.done)setRunning(false)},[]);
+  const accept=useCallback(s=>{setSession(s);localStorage.setItem('nq-replay-session',s.id);if(s.timeframe){setTf(s.timeframe);localStorage.setItem('nq-replay-timeframe',String(s.timeframe))}if(s.ib_minutes){setIbMinutes(s.ib_minutes);localStorage.setItem('nq-replay-ib-minutes',String(s.ib_minutes))}if(typeof s.show_ib==='boolean'){setShowIB(s.show_ib);localStorage.setItem('nq-replay-show-ib',String(s.show_ib))}if(s.done)setRunning(false)},[]);
   const refreshStats=useCallback(()=>api('/stats').then(setStats).catch(e=>setError(e.message)),[]);
   useEffect(()=>{
     mounted.current=true;
@@ -158,17 +179,22 @@ function App(){
       const result=await api(action==='new'?'/session':'/session/'+s.id+'/'+action,body);accept(result);return result;
     }catch(e){setError(e.message)}finally{inFlight.current=false;setBusy(false)}
   }
-  async function start(){setRunning(false);setConfirm(null);const s=await mutate('new',{fee:Number(fee),slippage:Number(slip)});if(s){setTab('replay');setTf(1)}}
+  async function start(){setRunning(false);setConfirm(null);const s=await mutate('new',{fee:Number(fee),slippage:Number(slip),timeframe:tf,ib_minutes:ibMinutes,show_ib:showIB});if(s)setTab('replay')}
+  async function chooseDataFolder(){
+    try { const folder=await open({directory:true,multiple:false,title:'Choose your Databento NQ data folder'}); if(!folder)return; setBusy(true);setError('');const result=await api('/data-folder',{path:folder});setConfig(result); }
+    catch(e){setError(e.message)}finally{setBusy(false)}
+  }
   async function finish(){setRunning(false);setConfirm(null);return await mutate('finish')}
   async function review(sid,force=false){setRunning(false);if(!force&&stateRef.current.session&&!stateRef.current.session.done){setReviewId(sid);setConfirm('review');return;}try{const s=await api('/session/'+sid);accept(s);setTab('replay')}catch(e){setError(e.message)}}
   const pnl=(session?.pnl||0)+(session?.unrealized||0),position=session?.position,locked=!session||session.done||busy;
+  const sessionSettingsLocked=!!session&&!session.done;
   return <><header className="topbar"><a className="brand" href="/" aria-label="NQ Replay home"><span className="brand-mark">N<span>Q</span></span><span>REPLAY<small>TRADE WHAT YOU SEE</small></span></a><nav><button className={tab==='replay'?'active':''} onClick={()=>setTab('replay')}>◫ &nbsp; Practise</button><button className={tab==='stats'?'active':''} onClick={()=>{setRunning(false);setTab('stats');refreshStats()}}>▥ &nbsp; Performance</button></nav><div className="local-status"><i/> Local <span>·</span> {config?`${config.days} trading days`:'Loading data'}</div></header>
   {error&&<div role="alert" className="error-banner">{error}<button onClick={()=>setError('')} aria-label="Dismiss message">×</button></div>}
   {tab==='stats'?<Stats stats={stats} onReview={review}/>:<main>
-    <div className="session-heading"><div><div className="eyebrow">NEW YORK OPEN / NQ FUTURES</div><h1>{session?.done?'Session complete.': 'Trade the price, not your expectations.'}</h1></div><button className="primary new-session" disabled={busy} onClick={()=>session&&!session.done?setConfirm('new'):start()}>{busy?'Please wait…':'↗ New blind session'}</button></div>
+    <div className="session-heading"><div><div className="eyebrow">NEW YORK OPEN / NQ FUTURES</div><h1>{session?.done?'Session complete.': 'Trade the price, not your expectations.'}</h1></div><div className="session-actions">{desktop&&<button className="quiet" disabled={busy} onClick={chooseDataFolder}>{config?.data_folder_set?'Change data folder':'Choose data folder'}</button>}<button className="primary new-session" disabled={busy||!config?.days} onClick={()=>session&&!session.done?setConfirm('new'):start()}>{busy?'Please wait…':'↗ New blind session'}</button></div></div>
     <div className="session-strip"><div className="blind-label"><span>{session?.done?'◉':'◈'}</span><div><strong>{session?.done?`${weekdays[session.weekday]} · ${session.date}`:'Blind session'}</strong><small>{session?.done?'Date revealed · compare this day in TradingView':'Date and weekday remain hidden'}</small></div></div><Metric label="New York time" value={session?.clock||'09:30:00'}/><Metric label="Session net P&L" value={money(pnl)} color={tone(pnl)}/><Metric label="Closed trades" value={session?.trades.length||0}/><div className="session-contract"><span className="pill">1 NQ</span><small>$20 / point · $5 / tick</small></div></div>
-    <div className="workspace"><section className="chart-panel panel"><div className="chart-toolbar"><div className="symbol-title"><span className="symbol-icon">N</span><strong>NQ</strong><span className="muted">/ CME</span><span className="vertical-divider"/><div className="segmented"><button className={tf===1?'selected':''} onClick={()=>setTf(1)}>1m</button><button className={tf===5?'selected':''} onClick={()=>setTf(5)}>5m</button></div><span className="volume-chip">▥ Volume</span></div><span className="market-label"><i className={running?'pulse':''}/>{session?.done?'COMPLETE':running?'REPLAYING':'PAUSED'}</span></div>
-    <div className="ib-toolbar"><label className="ib-toggle"><input aria-label="Show IB levels" type="checkbox" checked={showIB} onChange={e=>{setShowIB(e.target.checked);localStorage.setItem('nq-replay-show-ib',String(e.target.checked))}}/><span>Show IB high / low</span></label><div className="ib-slider"><label htmlFor="ib-time">Opening range ends</label><input id="ib-time" aria-label="Opening range end time" type="range" min="15" max="60" step="5" value={ibMinutes} onChange={e=>{const value=Number(e.target.value);setIbMinutes(value);localStorage.setItem('nq-replay-ib-minutes',String(value))}}/><output htmlFor="ib-time">{String(Math.floor((570+ibMinutes)/60)).padStart(2,'0')}:{String((570+ibMinutes)%60).padStart(2,'0')}</output></div><small>{showIB?session&&session.elapsed>=3600+ibMinutes*60?'IB levels visible':'Lines appear when replay reaches the selected time':'IB levels hidden'}</small></div>
+    <div className="workspace"><section className="chart-panel panel"><div className="chart-toolbar"><div className="symbol-title"><span className="symbol-icon">N</span><strong>NQ</strong><span className="muted">/ CME</span><span className="vertical-divider"/><div className="segmented"><button className={tf===1?'selected':''} disabled={sessionSettingsLocked} onClick={()=>{setTf(1);localStorage.setItem('nq-replay-timeframe','1')}}>1m</button><button className={tf===5?'selected':''} disabled={sessionSettingsLocked} onClick={()=>{setTf(5);localStorage.setItem('nq-replay-timeframe','5')}}>5m</button></div><span className="volume-chip">▥ Volume</span></div><span className="market-label"><i className={running?'pulse':''}/>{session?.done?'COMPLETE':running?'REPLAYING':'PAUSED'}</span></div>
+    <div className="ib-toolbar"><label className="ib-toggle"><input aria-label="Show IB levels" type="checkbox" disabled={sessionSettingsLocked} checked={showIB} onChange={e=>{setShowIB(e.target.checked);localStorage.setItem('nq-replay-show-ib',String(e.target.checked))}}/><span>Show IB high / low</span></label><div className="ib-slider"><label htmlFor="ib-time">Opening range ends</label><input id="ib-time" aria-label="Opening range end time" type="range" min="15" max="60" step="5" disabled={sessionSettingsLocked} value={ibMinutes} onChange={e=>{const value=Number(e.target.value);setIbMinutes(value);localStorage.setItem('nq-replay-ib-minutes',String(value))}}/><output htmlFor="ib-time">{String(Math.floor((570+ibMinutes)/60)).padStart(2,'0')}:{String((570+ibMinutes)%60).padStart(2,'0')}</output></div><small>{showIB?session&&session.elapsed>=3600+ibMinutes*60?'IB levels visible':'Lines appear when replay reaches the selected time':'IB levels hidden'}{session&&!session.done?' · locked for this session':''}</small></div>
     <Chart session={session} timeframe={tf} ibMinutes={ibMinutes} showIB={showIB} onBracket={(kind,p)=>mutate('bracket',{kind,price:p})} onDrag={v=>{dragRef.current=v;setDragging(v);if(v)setRunning(false)}}/>
     <div className="replay-controls"><button className={'play-button '+(running?'playing':'')} disabled={locked||dragging} onClick={()=>setRunning(v=>!v)} aria-label={running?'Pause':'Play'}>{running?'Ⅱ':'▶'}</button><div className="speed-control"><label htmlFor="speed">Speed</label><select id="speed" value={speed} onChange={e=>setSpeed(Number(e.target.value))}>{[1,2,5,10,30,60,120].map(n=><option key={n} value={n}>{n}×</option>)}</select></div><div className="timeline"><div className="timeline-labels"><span>09:30 <small>OPEN</small></span><span>11:30 <small>CLOSE</small></span></div><div className="timeline-track"><div style={{width:`${session?Math.max(0,(session.elapsed-3600)/7200*100):0}%`}}/></div></div><button className="quiet" disabled={locked} onClick={()=>{setRunning(false);setConfirm('finish')}}>Finish session ↗</button></div>
     <div className="chart-footnote"><span>Pre-market from 08:30 NY · candles build as trades unfold</span><a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Charts by TradingView ↗</a></div></section>

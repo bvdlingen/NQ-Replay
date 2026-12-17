@@ -3,7 +3,23 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "scripts": {"build":"node build.mjs","start":"python3 backend/server.py","test":"python3 -m unittest discover -s tests -v"},
-  "dependencies": {"react":"19.3.1","react-dom":"19.3.1","lightweight-charts":"5.4.0"},
-  "devDependencies": {"esbuild":"0.28.2","@playwright/test":"1.66.0"}
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "python3 backend/server.py",
+    "tauri": "tauri",
+    "build:mac": "bash scripts/build-mac-app.sh",
+    "test": "python3 -m unittest discover -s tests -v"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "lightweight-charts": "5.4.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@tauri-apps/cli": "^2.13.1",
+    "esbuild": "0.28.2"
+  }
 }

@@ -6,6 +6,11 @@ test-results/
 .env
 .DS_Store
 .venv/
+.build/
+nq-replay-server.spec
+src-tauri/target/
+src-tauri/gen/schemas/
+src-tauri/binaries/nq-replay-server
 
 # Local credentials and downloaded market data
 .env.*

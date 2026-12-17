@@ -299,6 +299,8 @@ The downloader is covered by offline tests with simulated API responses, includi
 6. At 11:30, any remaining position closes and the date is revealed. **Finish session** processes the remaining trades with your existing stop and target, then shows the result.
 7. Open **Performance** to see your overall result, win rate, session history and average net P&L by weekday and 15-minute entry window. Break-even trades count as non-winning trades. Only completed sessions are included. Trade counts appear alongside the averages.
 
+Performance also compares average net P&L per completed session and the percentage of profitable sessions by chart timeframe and IB cutoff. The timeframe, selected cutoff and IB visibility are recorded when a session starts; these controls are locked until that session ends. Cutoff comparisons include sessions where IB lines were shown. Older sessions without recorded settings and sessions with IB lines hidden are left out of the relevant comparison. These comparisons reflect your decisions on different randomly selected days, not a mechanical strategy backtest; compare the sample counts before drawing conclusions. The candle timeframe changes only the chart view; fills still use the underlying trades.
+
 The chart displays 1- and 5-minute candles with volume. A forming candle contains only trades that have already occurred. During an active session, the frontend receives no real date, future ticks or future candles; the horizontal axis uses a fictional date with New York times. The full chart remains available after the session ends.
 
 ## Data and simulation
@@ -335,6 +337,14 @@ docker compose up --build -d
 Open the same URL, http://localhost:8765. Stop the local Python server first if that port is already in use. Compose mounts the data as read-only and uses the same local `storage` directory. To stop the container, run `docker compose down`. The database is preserved.
 
 The Compose configuration has been checked. The container build has not yet been run on this Mac because the Docker daemon was not running.
+
+## macOS desktop app (personal use)
+
+On a Mac with Node.js, Python 3, Rust/Cargo and Xcode Command Line Tools installed, run `npm run build:mac` from the project folder. This creates a locally ad-hoc-signed `NQ Replay.app` under `src-tauri/target/release/bundle/macos/`. The first build downloads the Tauri and PyInstaller build dependencies. macOS may show a security prompt for this locally built app; it is intended for use on the Mac that built it and is not notarised for distribution.
+
+On first launch, choose the folder containing `manifest.json` and the downloaded session files (for example `~/Documents/databento/nq-2026`). The desktop app remembers that location in its local application settings. Session results are saved in the app's local data directory. The downloaded Databento files stay outside the app and are never copied into the app bundle by this build script. Keep the data private and check your Databento plan and licence before sharing data or a packaged app with anyone.
+
+The desktop wrapper bundles the web interface and a standalone local Python server. The server listens only on this Mac's loopback interface; it does not expose a network service to other devices.
 
 ## Verification
 
