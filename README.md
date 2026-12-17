@@ -2,6 +2,8 @@
 
 A local practice app for the first two hours of the New York market open. Built with React, Lightweight Charts, a Python server and SQLite. It replays locally stored Databento data; the replay app does not need an API key or make paid API requests. An optional [download script](#downloading-data-from-databento) prepares new sessions using your own Databento account.
 
+For a rebuild-oriented explanation of the product behaviour, replay rules, data format, API, architecture and public-web considerations, see the [functional and technical project blueprint](docs/PROJECT_BLUEPRINT.md).
+
 ![NQ Replay showing a candlestick chart, volume, replay controls and an open short position with entry, stop-loss and take-profit levels](docs/images/nq-replay.png)
 
 ## Why NQ Replay exists
